@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --claude-bg: #FAF9F5;
+    --claude-sidebar: #F3F2EE;
+    --claude-surface: #FFFFFF;
+    --claude-border: #E8E6DF;
+    --claude-text: #2D2B28;
+    --claude-subtext: #686660;
+    --claude-muted: #8E8C85;
+    --claude-accent: #C15F3C;
+    --claude-accent-hover: #AB5030;
+  }
+
+  .dark {
+    --claude-bg: #121215;
+    --claude-sidebar: #18181C;
+    --claude-surface: #1E1E24;
+    --claude-border: #2B2B33;
+    --claude-text: #EDEDF0;
+    --claude-subtext: #A0A0AB;
+    --claude-muted: #71717A;
+    --claude-accent: #D96E49;
+    --claude-accent-hover: #E37E5A;
+  }
+
+  body {
+    background-color: var(--claude-bg);
+    color: var(--claude-text);
+    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Sleek Modern Condensed Typography */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Barlow Condensed', 'Roboto Condensed', sans-serif;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  /* Refined Button & Interactive Controls Typography */
+  button, .btn {
+    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  /* Elegantly Styled Input & Textarea Placeholders */
+  input::placeholder,
+  textarea::placeholder {
+    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
+    color: #9E9B93;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+    opacity: 0.85;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #71717A;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D5D2C9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8B4A8;
+}

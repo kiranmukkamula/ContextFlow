@@ -1,0 +1,17 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/backend/venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "sqltools.useNodeRuntime": true,
+  "sqltools.connections": [
+    {
+      "name": "ContextFlow Local PostgreSQL",
+      "driver": "PostgreSQL",
+      "server": "localhost",
+      "port": 5432,
+      "database": "contextflow",
+      "username": "contextflow",
+      "askForPassword": true,
+      "connectionTimeout": 15
+    }
+  ]
+}

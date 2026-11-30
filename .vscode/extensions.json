@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "cweijan.vscode-postgresql-client2",
+    "ms-python.python",
+    "ms-python.vscode-pylance"
+  ]
+}
