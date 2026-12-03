@@ -4,72 +4,115 @@
 
 @layer base {
   :root {
+    --claude-bg-rgb: 250 249 245;
+    --claude-sidebar-rgb: 244 243 238;
+    --claude-surface-rgb: 255 255 255;
+    --claude-border-rgb: 230 228 220;
+    --claude-text-rgb: 31 29 26;
+    --claude-subtext-rgb: 90 88 82;
+    --claude-muted-rgb: 138 136 129;
+    --claude-accent-rgb: 217 119 87;
+    --claude-accent-hover-rgb: 193 95 60;
+    --claude-code-rgb: 30 29 27;
+
     --claude-bg: #FAF9F5;
-    --claude-sidebar: #F3F2EE;
+    --claude-sidebar: #F4F3EE;
     --claude-surface: #FFFFFF;
-    --claude-border: #E8E6DF;
-    --claude-text: #2D2B28;
-    --claude-subtext: #686660;
-    --claude-muted: #8E8C85;
-    --claude-accent: #C15F3C;
-    --claude-accent-hover: #AB5030;
+    --claude-border: #E6E4DC;
+    --claude-text: #1F1D1A;
+    --claude-subtext: #5A5852;
+    --claude-muted: #8A8881;
+    --claude-accent: #D97757;
+    --claude-accent-hover: #C15F3C;
+    --claude-code: #1E1D1B;
   }
 
+  :root.dark,
+  html.dark,
   .dark {
-    --claude-bg: #121215;
-    --claude-sidebar: #18181C;
-    --claude-surface: #1E1E24;
-    --claude-border: #2B2B33;
-    --claude-text: #EDEDF0;
-    --claude-subtext: #A0A0AB;
-    --claude-muted: #71717A;
-    --claude-accent: #D96E49;
-    --claude-accent-hover: #E37E5A;
+    /* Exact Claude.ai Dark Mode (Warm Charcoal #212120, Sidebar #1A1918, Surface #2B2A27, Text #F0EFEA) */
+    --claude-bg-rgb: 33 33 32;
+    --claude-sidebar-rgb: 26 25 24;
+    --claude-surface-rgb: 43 42 39;
+    --claude-border-rgb: 51 50 46;
+    --claude-text-rgb: 240 239 234;
+    --claude-subtext-rgb: 168 167 158;
+    --claude-muted-rgb: 120 119 112;
+    --claude-accent-rgb: 217 119 87;
+    --claude-accent-hover-rgb: 229 133 101;
+    --claude-code-rgb: 24 23 22;
+
+    --claude-bg: #212120;
+    --claude-sidebar: #1A1918;
+    --claude-surface: #2B2A27;
+    --claude-border: #33322E;
+    --claude-text: #F0EFEA;
+    --claude-subtext: #A8A79E;
+    --claude-muted: #787770;
+    --claude-accent: #D97757;
+    --claude-accent-hover: #E58565;
+    --claude-code: #181716;
   }
 
   body {
     background-color: var(--claude-bg);
     color: var(--claude-text);
-    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Sleek Modern Condensed Typography */
+  .dark body {
+    background-color: #212120;
+    color: #F0EFEA;
+  }
+
+  /* Elegant Claude-style Serif typography for titles, greetings & headings */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Barlow Condensed', 'Roboto Condensed', sans-serif;
+    font-family: 'Newsreader', 'Lora', Georgia, serif;
     letter-spacing: -0.015em;
-    font-weight: 700;
+    font-weight: 600;
+    color: var(--claude-text);
+  }
+
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4,
+  .dark h5,
+  .dark h6 {
+    color: #F0EFEA;
   }
 
   /* Refined Button & Interactive Controls Typography */
   button, .btn {
-    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     letter-spacing: -0.01em;
   }
 
   /* Elegantly Styled Input & Textarea Placeholders */
   input::placeholder,
   textarea::placeholder {
-    font-family: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
-    color: #9E9B93;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--claude-muted);
     font-weight: 400;
-    letter-spacing: 0.005em;
-    opacity: 0.85;
+    opacity: 0.75;
   }
 
-  .dark input::placeholder,
-  .dark textarea::placeholder {
-    color: #71717A;
+  ::selection {
+    background-color: rgba(217, 119, 87, 0.3);
+    color: inherit;
   }
 }
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -83,4 +126,12 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #B8B4A8;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #33322E;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #45443F;
 }

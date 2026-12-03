@@ -45,10 +45,16 @@ SYSTEM_PROMPT = (
 def get_ai_provider(provider_override: str = None, model_override: str = None) -> BaseAIProvider:
     """
     Factory to retrieve the AI provider.
-    Supports dynamic per-request provider and model overrides.
+    Supports dynamic per-request provider and model overrides (all Gemini/Gemma & Groq models).
     Defaults to settings.LLM_PROVIDER ('gemini').
     """
+    from ai.model_catalog import is_google_model
+
     provider_name = (provider_override or getattr(settings, 'LLM_PROVIDER', 'gemini')).lower().strip()
+    if model_override and not provider_override:
+        provider_name = 'gemini' if is_google_model(model_override) else 'groq'
+    elif model_override and is_google_model(model_override, provider_name):
+        provider_name = 'gemini'
     groq_key = getattr(settings, 'GROQ_API_KEY', '') or os.environ.get('GROQ_API_KEY', '')
     gemini_key = getattr(settings, 'GEMINI_API_KEY', '') or os.environ.get('GEMINI_API_KEY', '')
 
@@ -232,7 +238,7 @@ class ChatService:
                 event_name=ProductEvent.EVENT_AI_REQUEST_COMPLETED,
                 user=user,
                 properties={
-                    'provider': getattr(settings, 'LLM_PROVIDER', 'groq'),
+                    'provider': active_provider_name,
                     'model': getattr(provider, 'model', 'unknown'),
                     'is_streaming': True,
                     'duration_ms': stream_duration_ms,
@@ -251,7 +257,7 @@ class ChatService:
                 event_name=ProductEvent.EVENT_AI_REQUEST_FAILED,
                 user=user,
                 properties={
-                    'provider': getattr(settings, 'LLM_PROVIDER', 'groq'),
+                    'provider': active_provider_name,
                     'model': getattr(provider, 'model', 'unknown'),
                     'is_streaming': True,
                     'error_type': e.__class__.__name__
@@ -265,7 +271,7 @@ class ChatService:
                 event_name=ProductEvent.EVENT_AI_REQUEST_FAILED,
                 user=user,
                 properties={
-                    'provider': getattr(settings, 'LLM_PROVIDER', 'groq'),
+                    'provider': active_provider_name,
                     'model': getattr(provider, 'model', 'unknown'),
                     'is_streaming': True,
                     'error_type': 'UnexpectedStreamingError'
@@ -332,7 +338,7 @@ class ChatService:
                 event_name=ProductEvent.EVENT_AI_REQUEST_COMPLETED,
                 user=user,
                 properties={
-                    'provider': getattr(settings, 'LLM_PROVIDER', 'groq'),
+                    'provider': active_provider_name,
                     'model': getattr(provider, 'model', 'unknown'),
                     'is_streaming': False,
                     'duration_ms': duration_ms,
@@ -365,7 +371,7 @@ class ChatService:
                 event_name=ProductEvent.EVENT_AI_REQUEST_FAILED,
                 user=user,
                 properties={
-                    'provider': getattr(settings, 'LLM_PROVIDER', 'groq'),
+                    'provider': active_provider_name,
                     'model': getattr(provider, 'model', 'unknown'),
                     'is_streaming': False,
                     'error_type': e.__class__.__name__

@@ -1,5 +1,16 @@
 import { create } from 'zustand';
 import { authService } from '../services/authService';
+import { extractApiErrorMessage } from '../utils/errorUtils';
+
+const persistAuthSession = (set, data) => {
+  const authData = {
+    user: data.user,
+    access: data.access,
+    refresh: data.refresh,
+  };
+  localStorage.setItem('contextflow_auth', JSON.stringify(authData));
+  set({ ...authData, isAuthenticated: true, isLoading: false, error: null });
+};
 
 export const useAuthStore = create((set) => ({
   user: null,
@@ -29,32 +40,10 @@ export const useAuthStore = create((set) => ({
     set({ isLoading: true, error: null });
     try {
       const data = await authService.login({ email: email.trim(), password });
-      const authData = {
-        user: data.user,
-        access: data.access,
-        refresh: data.refresh,
-      };
-      localStorage.setItem('contextflow_auth', JSON.stringify(authData));
-      set({ ...authData, isAuthenticated: true, isLoading: false });
+      persistAuthSession(set, data);
       return data;
     } catch (err) {
-      let msg = 'Login failed. Please check your credentials.';
-      if (err.response?.data) {
-        const data = err.response.data;
-        if (typeof data === 'string') {
-          msg = data;
-        } else if (data.detail) {
-          msg = data.detail;
-        } else if (data.non_field_errors) {
-          msg = Array.isArray(data.non_field_errors) ? data.non_field_errors.join(' ') : data.non_field_errors;
-        } else if (typeof data === 'object') {
-          msg = Object.entries(data)
-            .map(([field, errs]) => `${field}: ${Array.isArray(errs) ? errs.join(', ') : errs}`)
-            .join(' | ');
-        }
-      } else if (err.message) {
-        msg = err.message;
-      }
+      const msg = extractApiErrorMessage(err, 'Login failed. Please check your credentials.');
       set({ error: msg, isLoading: false });
       throw new Error(msg);
     }
@@ -69,30 +58,40 @@ export const useAuthStore = create((set) => ({
         password_confirm,
         name: name?.trim() || '',
       });
-      const authData = {
-        user: data.user,
-        access: data.access,
-        refresh: data.refresh,
-      };
-      localStorage.setItem('contextflow_auth', JSON.stringify(authData));
-      set({ ...authData, isAuthenticated: true, isLoading: false });
+      if (data.access && !data.requires_verification) {
+        persistAuthSession(set, data);
+      } else {
+        set({ isLoading: false, error: null });
+      }
       return data;
     } catch (err) {
-      let msg = 'Registration failed.';
-      if (err.response?.data) {
-        const data = err.response.data;
-        if (typeof data === 'string') {
-          msg = data;
-        } else if (data.detail) {
-          msg = data.detail;
-        } else if (typeof data === 'object') {
-          msg = Object.entries(data)
-            .map(([field, errs]) => `${field}: ${Array.isArray(errs) ? errs.join(', ') : errs}`)
-            .join(' | ');
-        }
-      } else if (err.message) {
-        msg = err.message;
-      }
+      const msg = extractApiErrorMessage(err, 'Registration failed.');
+      set({ error: msg, isLoading: false });
+      throw new Error(msg);
+    }
+  },
+
+  verifyEmail: async (token) => {
+    set({ isLoading: true, error: null });
+    try {
+      const data = await authService.verifyEmail({ token });
+      persistAuthSession(set, data);
+      return data;
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, 'Email verification link is invalid or has already been used.');
+      set({ error: msg, isLoading: false });
+      throw new Error(msg);
+    }
+  },
+
+  resendVerification: async (email) => {
+    set({ isLoading: true, error: null });
+    try {
+      const data = await authService.resendVerification({ email: email.trim() });
+      set({ isLoading: false });
+      return data;
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, 'Failed to resend verification email.');
       set({ error: msg, isLoading: false });
       throw new Error(msg);
     }

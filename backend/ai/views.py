@@ -6,11 +6,12 @@ from django.conf import settings
 from conversations.models import Conversation
 from .serializers import ChatRequestSerializer
 from .services.chat_service import ChatService
+from .model_catalog import get_available_models
 
 class ModelListAPIView(views.APIView):
     """
     GET /api/v1/ai/models/
-    Returns list of available models and the configured primary default.
+    Returns list of available Gemini, Gemma & Groq models and the configured primary default.
     """
     permission_classes = (permissions.AllowAny,)
 
@@ -18,35 +19,10 @@ class ModelListAPIView(views.APIView):
         primary_provider = getattr(settings, 'LLM_PROVIDER', 'gemini').lower()
         primary_model = getattr(settings, 'GEMINI_MODEL', 'gemini-3.1-flash-lite') if primary_provider == 'gemini' else getattr(settings, 'GROQ_MODEL', 'openai/gpt-oss-120b')
 
-        models = [
-            {
-                "id": "gemini-3.1-flash-lite",
-                "provider": "gemini",
-                "model": "gemini-3.1-flash-lite",
-                "name": "Gemini Flash",
-                "tagline": "Primary • Fast & Concise",
-                "description": "Google Gemini 3.1 Flash Lite. Strictly relevant, concise, and direct.",
-                "badge": "Gemini",
-                "icon": "Sparkles",
-                "is_primary": True
-            },
-            {
-                "id": "openai/gpt-oss-120b",
-                "provider": "groq",
-                "model": "openai/gpt-oss-120b",
-                "name": "Groq (120B)",
-                "tagline": "Ultra-Fast Inference",
-                "description": "120B model running with instant LPU speeds on Groq.",
-                "badge": "Groq",
-                "icon": "Zap",
-                "is_primary": False
-            }
-        ]
-
         return Response({
             "active_provider": primary_provider,
             "active_model": primary_model,
-            "models": models
+            "models": get_available_models()
         }, status=status.HTTP_200_OK)
 
 class ChatAPIView(views.APIView):

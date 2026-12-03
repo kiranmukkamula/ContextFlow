@@ -7,22 +7,120 @@ export const DEFAULT_MODELS = [
     id: 'gemini-3.1-flash-lite',
     provider: 'gemini',
     model: 'gemini-3.1-flash-lite',
-    name: 'Gemini Flash',
-    tagline: 'Primary • Fast & Concise',
-    description: 'Strictly relevant, concise, and direct answers without rambling.',
+    name: 'Gemini 3.1 Flash Lite',
+    tagline: 'Fast • Lightweight & Consistent',
+    description: 'Google Gemini 3.1 Flash Lite. Crisp, fast responses with stable free-tier availability.',
     badge: 'Gemini',
     icon: 'Sparkles',
+    family: 'gemini',
     is_primary: true
+  },
+  {
+    id: 'gemini-3.5-flash-lite',
+    provider: 'gemini',
+    model: 'gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash Lite',
+    tagline: 'Fast • Next-Gen Lite',
+    description: 'Newer lightweight Gemini Flash Lite model — great quick alternative during spikes.',
+    badge: 'Gemini',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemini-3.5-flash',
+    provider: 'gemini',
+    model: 'gemini-3.5-flash',
+    name: 'Gemini 3.5 Flash',
+    tagline: 'Balanced • General Reasoning',
+    description: 'Balanced Gemini 3.5 Flash for multi-step coding, architecture, and analysis.',
+    badge: 'Gemini',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemini-3.6-flash',
+    provider: 'gemini',
+    model: 'gemini-3.6-flash',
+    name: 'Gemini 3.6 Flash',
+    tagline: 'Smart • Mid-Generation Flash',
+    description: 'Gemini 3.6 Flash offering strong structured synthesis and reasoning.',
+    badge: 'Gemini',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemini-3.7-flash',
+    provider: 'gemini',
+    model: 'gemini-3.7-flash',
+    name: 'Gemini 3.7 Flash',
+    tagline: 'Deep • High-Capability Flash',
+    description: 'High-capability Gemini 3.7 Flash for complex problem solving.',
+    badge: 'Gemini',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemini-3.8-flash',
+    provider: 'gemini',
+    model: 'gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
+    tagline: 'Latest Flash • High Quality',
+    description: "Google's latest Flash generation with strong reasoning quality.",
+    badge: 'Gemini',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    provider: 'gemini',
+    model: 'gemini-4-hydrogen',
+    name: 'Gemini 4 Hydrogen',
+    tagline: 'Experimental • Next-Gen Series',
+    description: 'Next-generation Gemini 4 Hydrogen free-tier model.',
+    badge: 'Gemini 4',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemma-4-26b-a4b-it',
+    provider: 'gemini',
+    model: 'gemma-4-26b-a4b-it',
+    name: 'Gemma 4 26B (MoE)',
+    tagline: 'Backup • Open-Weight Google Model',
+    description: 'Gemma 4 26B Mixture-of-Experts on Google API — great fallback when Gemini Flash spikes.',
+    badge: 'Gemma',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
+  },
+  {
+    id: 'gemma-4-31b-it',
+    provider: 'gemini',
+    model: 'gemma-4-31b-it',
+    name: 'Gemma 4 31B IT',
+    tagline: 'Backup • Large Open Google Model',
+    description: 'Gemma 4 31B instruction-tuned open-weight model hosted on Google AI API.',
+    badge: 'Gemma',
+    icon: 'Sparkles',
+    family: 'gemini',
+    is_primary: false
   },
   {
     id: 'openai/gpt-oss-120b',
     provider: 'groq',
     model: 'openai/gpt-oss-120b',
     name: 'Groq (120B)',
-    tagline: 'Ultra-Fast Inference',
+    tagline: 'Ultra-Fast • Groq LPU',
     description: '120B model with ultra-low latency inference on Groq LPUs.',
     badge: 'Groq',
     icon: 'Zap',
+    family: 'groq',
     is_primary: false
   }
 ];
@@ -196,14 +294,19 @@ export const useChatStore = create((set, get) => ({
       provider: activeModel?.provider,
       model: activeModel?.model,
       onStart: (data) => {
-        // Auto-update conversation title if updated on backend
-        if (data.conversation_title) {
-          set((state) => ({
-            conversations: state.conversations.map((c) =>
-              c.id === convId ? { ...c, title: data.conversation_title } : c
-            ),
-          }));
-        }
+        // Sync persisted user message ID and auto-update conversation title
+        set((state) => ({
+          messages: data.user_message_id
+            ? state.messages.map((m) =>
+                m.id === tempUserId ? { ...m, id: data.user_message_id } : m
+              )
+            : state.messages,
+          conversations: data.conversation_title
+            ? state.conversations.map((c) =>
+                c.id === convId ? { ...c, title: data.conversation_title } : c
+              )
+            : state.conversations,
+        }));
       },
       onChunk: (delta) => {
         accumulatedText += delta;

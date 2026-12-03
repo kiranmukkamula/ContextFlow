@@ -60,51 +60,34 @@ export const ChatWindow = ({
   );
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-claude-bg overflow-hidden relative">
-      {/* Context Status Legend Banner */}
-      <div className="px-6 py-2 border-b border-claude-border/60 dark:border-[#282830] bg-stone-100/60 dark:bg-[#16161A] flex items-center justify-between text-[11px] text-claude-subtext dark:text-stone-400">
-        <div className="flex items-center gap-3">
+    <div className="flex-1 h-full flex flex-col bg-claude-bg dark:bg-[#212120] overflow-hidden relative">
+      {/* Context Engine Toolbar */}
+      <div className="px-8 py-3.5 border-b border-claude-border dark:border-[#33322E] bg-stone-100/80 dark:bg-[#1A1918] flex items-center justify-between text-xs text-claude-subtext dark:text-[#A8A79E] transition-colors">
+        <div className="flex items-center gap-4 flex-wrap">
           <button
             type="button"
             onClick={handleInspectManifest}
-            className="flex items-center gap-1 font-heading font-semibold text-claude-text dark:text-stone-200 hover:text-claude-accent dark:hover:text-[#E37E5A] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 font-serif font-bold text-claude-text dark:text-[#F0EFEA] hover:text-claude-accent dark:hover:text-[#D97757] transition-colors cursor-pointer text-xs"
             title="Inspect Context Manifest"
           >
-            <Layers className="w-3.5 h-3.5 text-claude-accent" />
-            <span>Context Manifest:</span>
+            <Layers className="w-4 h-4 text-claude-accent" />
+            <span>Context Manifest</span>
           </button>
 
-          <div className="flex items-center gap-1.5 font-medium" title="Directly included in current LLM context">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Direct</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-medium" title="Represented through compressed summary">
-            <span className="w-2 h-2 rounded-full bg-blue-500" />
-            <span>Summarized</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-medium" title="Excluded to respect token budget">
-            <span className="w-2 h-2 rounded-full bg-rose-500" />
-            <span>Excluded</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-medium" title="Cross-retrieved memory or merged patch">
-            <span className="w-2 h-2 rounded-full bg-purple-500" />
-            <span>Retrieved</span>
-          </div>
-
           {contextSegments?.actual_input_tokens > 0 && (
-            <span className="hidden sm:inline-block font-mono bg-white dark:bg-[#202026] px-2 py-0.5 rounded border border-stone-200 dark:border-[#33333F] text-stone-700 dark:text-stone-300">
+            <span className="hidden sm:inline-block font-mono bg-white dark:bg-[#2B2A27] px-2.5 py-0.5 rounded-md border border-stone-200 dark:border-[#383733] text-stone-700 dark:text-[#F0EFEA] text-xs font-semibold">
               {contextSegments.actual_input_tokens.toLocaleString()} / {contextSegments.input_token_budget.toLocaleString()} tokens
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-[10px] text-claude-muted">
+        <div className="flex items-center gap-2 text-xs">
           <button
             type="button"
             onClick={handleInspectManifest}
-            className="hidden sm:flex items-center gap-1 text-claude-accent hover:underline font-heading font-semibold text-[11px] cursor-pointer"
+            className="flex items-center gap-1.5 text-claude-accent dark:text-[#D97757] hover:underline font-serif font-bold text-xs cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-4 h-4" />
             <span>Inspect Engine Details</span>
           </button>
         </div>
@@ -112,20 +95,22 @@ export const ChatWindow = ({
 
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6">
-        <div className="max-w-3xl mx-auto space-y-3">
+        <div className="max-w-3xl mx-auto space-y-4">
           {messages.length === 0 ? (
             <div className="h-[60vh] flex flex-col items-center justify-center text-center px-4">
-              <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900/50 text-claude-accent flex items-center justify-center mb-4 shadow-xs">
-                <Sparkles className="w-6 h-6" />
+              <div className="flex items-center justify-center gap-3 mb-3">
+                <svg className="w-8 h-8 text-[#D97757] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2a1 1 0 0 1 1 1v4.07a1 1 0 0 1-2 0V3a1 1 0 0 1 1-1zm0 15a1 1 0 0 1 1 1v3a1 1 0 0 1-2 0v-3a1 1 0 0 1 1-1zm8.485-9.485a1 1 0 0 1 0 1.414l-2.878 2.878a1 1 0 0 1-1.414-1.414l2.878-2.878a1 1 0 0 1 1.414 0zm-13.435 7.07a1 1 0 0 1 0 1.415l-2.879 2.878a1 1 0 1 1-1.414-1.414l2.878-2.879a1 1 0 0 1 1.415 0zm14.95 2.415a1 1 0 0 1-1.414 0l-2.878-2.879a1 1 0 0 1 1.414-1.414l2.878 2.879a1 1 0 0 1 0 1.414zm-14.95-7.07a1 1 0 0 1-1.415 0L2.757 8.515a1 1 0 0 1 1.414-1.414l2.879 2.878a1 1 0 0 1 0 1.415zM22 12a1 1 0 0 1-1 1h-4.07a1 1 0 0 1 0-2H21a1 1 0 0 1 1 1zM7.07 12a1 1 0 0 1-1 1H2a1 1 0 0 1 0-2h4.07a1 1 0 0 1 1 1z" />
+                </svg>
+                <h2 className="text-3xl md:text-4xl font-serif font-normal text-claude-text dark:text-[#F0EFEA] tracking-tight">
+                  How can ContextFlow help you think today?
+                </h2>
               </div>
-              <h2 className="text-2xl font-heading font-bold text-claude-text dark:text-white tracking-tight">
-                How can ContextFlow help you think today?
-              </h2>
-              <p className="mt-2 text-xs text-claude-subtext dark:text-stone-400 max-w-md leading-relaxed font-sans">
+              <p className="mt-2 text-base text-claude-subtext dark:text-[#A8A79E] max-w-lg leading-relaxed font-sans">
                 Start a conversation. ContextFlow dynamically balances recent messages, summaries, and semantic memory while keeping your context window focused.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-8 max-w-lg w-full">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8 max-w-xl w-full">
                 {[
                   "Design an event-driven microservices architecture",
                   "Compare PostgreSQL vs MongoDB for high-throughput analytics",
@@ -135,9 +120,9 @@ export const ChatWindow = ({
                   <button
                     key={i}
                     onClick={() => onSendMessage(prompt)}
-                    className="p-3 text-left rounded-xl border border-claude-border dark:border-[#2F2F38] bg-white dark:bg-[#1E1E24] hover:bg-stone-50 dark:hover:bg-[#272730] transition-all font-heading font-semibold text-xs text-claude-text dark:text-[#EDEDF0] hover:border-claude-accent/30 shadow-2xs hover:shadow-xs group cursor-pointer"
+                    className="p-4 text-left rounded-2xl border border-claude-border dark:border-[#383733] bg-white dark:bg-[#2B2A27] hover:bg-stone-50 dark:hover:bg-[#34332F] transition-all font-sans font-medium text-sm text-claude-text dark:text-[#F0EFEA] hover:border-claude-accent/40 shadow-xs hover:shadow-sm group cursor-pointer"
                   >
-                    <span className="group-hover:text-claude-accent transition-colors">{prompt}</span>
+                    <span className="group-hover:text-claude-accent dark:group-hover:text-[#D97757] transition-colors">{prompt}</span>
                   </button>
                 ))}
               </div>

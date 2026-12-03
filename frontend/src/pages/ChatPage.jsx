@@ -8,6 +8,8 @@ import { useChatStore } from '../stores/chatStore';
 import { useBranchStore } from '../stores/branchStore';
 import { mergeService } from '../services/mergeService';
 import { contextService } from '../services/contextService';
+import { extractApiErrorMessage } from '../utils/errorUtils';
+import { isValidUuid } from '../utils/uuid';
 import { CheckCircle2 } from 'lucide-react';
 
 const MergePreviewModal = lazy(() =>
@@ -21,7 +23,7 @@ const ContextCapsuleModal = lazy(() =>
 );
 
 export const ChatPage = () => {
-  const { isAuthenticated, initAuth } = useAuthStore();
+  const { isAuthenticated, initAuth, verifyEmail } = useAuthStore();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
   const [isCapsuleModalOpen, setIsCapsuleModalOpen] = useState(false);
@@ -30,8 +32,10 @@ export const ChatPage = () => {
   // Merge Preview State
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
   const [mergePreviewData, setMergePreviewData] = useState(null);
+  const [isLoadingMergePreview, setIsLoadingMergePreview] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
   const [mergeSuccessNotice, setMergeSuccessNotice] = useState(null);
+  const [mergeError, setMergeError] = useState(null);
 
   // Context Engine Segments & Manifest State
   const [contextSegments, setContextSegments] = useState(null);
@@ -72,10 +76,29 @@ export const ChatPage = () => {
     clearError: clearBranchError,
   } = useBranchStore();
 
-  // Initial Auth Check
+  // Initial Auth Check & One-Time Email Verification Link Handling
   useEffect(() => {
     initAuth();
-  }, [initAuth]);
+
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('verify_token');
+    if (verifyToken) {
+      // Remove token from address bar immediately so refresh cannot replay one-time token
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+
+      verifyEmail(verifyToken)
+        .then((res) => {
+          setIsAuthModalOpen(false);
+          setMergeError(null);
+          setMergeSuccessNotice(res?.message || 'Congrats on verifying your email! Welcome to ContextFlow.');
+          setTimeout(() => setMergeSuccessNotice(null), 7000);
+        })
+        .catch((err) => {
+          setMergeError(err?.message || 'Verification link is invalid or has already been used.');
+        });
+    }
+  }, [initAuth, verifyEmail]);
 
   // Load conversations once user is authenticated
   useEffect(() => {
@@ -196,18 +219,31 @@ export const ChatPage = () => {
 
   // Handle Selective Merge Preview Trigger
   const handleOpenMergePreview = async (selectedMessageIds) => {
-    if (!activeConversationId || !activeBranchId) return;
+    const targetMainId = activeBranch?.parent || activeBranch?.parent_id || activeConversationId;
+    if (!targetMainId || !activeBranchId) return;
+
+    const validIds = (selectedMessageIds || []).filter(isValidUuid);
+
+    if (validIds.length === 0) {
+      setMergeError('Please select at least one saved branch message to preview a merge.');
+      return;
+    }
+
+    setMergeError(null);
+    setIsLoadingMergePreview(true);
     try {
       const preview = await mergeService.getMergePreview({
-        main_conversation_id: activeConversationId,
+        main_conversation_id: targetMainId,
         side_conversation_id: activeBranchId,
-        selected_message_ids: selectedMessageIds,
+        selected_message_ids: validIds,
       });
       setMergePreviewData(preview);
       setIsMergeModalOpen(true);
     } catch (err) {
       console.error('Failed to generate merge preview:', err);
-      alert(err.response?.data?.selected_message_ids || err.message || 'Failed to generate merge preview.');
+      setMergeError(extractApiErrorMessage(err, 'Failed to generate merge preview.'));
+    } finally {
+      setIsLoadingMergePreview(false);
     }
   };
 
@@ -261,14 +297,15 @@ export const ChatPage = () => {
     title: 'New Conversation',
   };
 
-  const displayError = mainError || branchError;
+  const displayError = mainError || branchError || mergeError;
   const handleClearError = () => {
     clearMainError();
     clearBranchError();
+    setMergeError(null);
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-claude-bg">
+    <div className="flex h-screen w-screen overflow-hidden bg-claude-bg dark:bg-[#212120] text-claude-text dark:text-[#F0EFEA] transition-colors">
       {/* Sidebar with Hierarchical IDE Folder Tree */}
       <Sidebar
         conversations={conversations}
@@ -307,7 +344,7 @@ export const ChatPage = () => {
       />
 
       {/* Main Conversation & Side Panel Container */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="flex-1 flex flex-col h-full overflow-hidden bg-claude-bg dark:bg-[#212120] transition-colors">
         <Header
           conversation={currentConv}
           hasSidePanel={isSidePanelOpen}
@@ -323,14 +360,14 @@ export const ChatPage = () => {
         />
 
         {mergeSuccessNotice && (
-          <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2.5 flex items-center justify-between text-xs text-emerald-800 animate-in fade-in">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="mx-6 my-2.5 px-6 py-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/60 flex items-center justify-between text-sm text-emerald-800 dark:text-emerald-200 shadow-2xs animate-in fade-in">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{mergeSuccessNotice}</span>
             </div>
             <button
               onClick={() => setMergeSuccessNotice(null)}
-              className="text-emerald-700 hover:underline font-medium text-xs ml-4"
+              className="text-emerald-700 dark:text-emerald-300 hover:underline font-semibold text-xs ml-4 cursor-pointer"
             >
               Dismiss
             </button>
@@ -338,11 +375,11 @@ export const ChatPage = () => {
         )}
 
         {displayError && (
-          <div className="bg-red-50 border-b border-red-200 px-6 py-2 flex items-center justify-between text-xs text-red-600 animate-in fade-in">
-            <span>{displayError}</span>
+          <div className="mx-6 my-2.5 px-6 py-3.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/90 dark:bg-red-950/60 flex items-center justify-between text-sm text-red-700 dark:text-red-300 shadow-2xs animate-in fade-in">
+            <span className="leading-relaxed">{displayError}</span>
             <button
               onClick={handleClearError}
-              className="font-medium text-red-700 hover:underline ml-4"
+              className="font-semibold text-red-700 dark:text-red-300 hover:underline ml-4 text-xs shrink-0 cursor-pointer"
             >
               Dismiss
             </button>
@@ -378,6 +415,7 @@ export const ChatPage = () => {
               onOpenMergePreview={handleOpenMergePreview}
               onOpenCapsule={handleOpenCapsule}
               isLoading={isBranchStreaming || isLoadingBranchMessages}
+              isPreviewLoading={isLoadingMergePreview}
             />
           )}
         </div>

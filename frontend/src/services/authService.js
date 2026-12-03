@@ -11,6 +11,16 @@ export const authService = {
     return response.data;
   },
 
+  async verifyEmail({ token }) {
+    const response = await apiClient.post('/auth/verify-email/', { token });
+    return response.data;
+  },
+
+  async resendVerification({ email }) {
+    const response = await apiClient.post('/auth/resend-verification/', { email });
+    return response.data;
+  },
+
   async login({ email, password }) {
     const response = await apiClient.post('/auth/login/', {
       email,

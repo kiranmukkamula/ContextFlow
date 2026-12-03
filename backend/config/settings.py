@@ -197,6 +197,7 @@ SIMPLE_JWT = {
 }
 
 # CORS & CSRF Configuration
+FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:5173').rstrip('/')
 CORS_ALLOWED_ORIGINS = env('CORS_ALLOWED_ORIGINS')
 CORS_ALLOW_CREDENTIALS = True
 if env.bool('DJANGO_DEBUG', default=True):

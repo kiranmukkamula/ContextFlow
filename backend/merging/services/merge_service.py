@@ -52,17 +52,19 @@ class MergeService:
                 "selected_message_ids": "At least one message must be selected to merge."
             })
 
+        unique_selected_ids = list(dict.fromkeys(str(mid) for mid in selected_message_ids if mid))
+
         # Retrieve messages belonging to the side branch
         found_messages = list(
             Message.objects.filter(
-                id__in=selected_message_ids,
+                id__in=unique_selected_ids,
                 conversation=side_conv
             ).order_by('sequence_number')
         )
 
-        if len(found_messages) != len(selected_message_ids):
+        if len(found_messages) != len(unique_selected_ids):
             found_ids = {str(m.id) for m in found_messages}
-            missing_ids = [str(mid) for mid in selected_message_ids if str(mid) not in found_ids]
+            missing_ids = [mid for mid in unique_selected_ids if mid not in found_ids]
             raise ValidationError({
                 "selected_message_ids": f"Messages {missing_ids} do not belong to the specified side branch."
             })

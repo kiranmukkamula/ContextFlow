@@ -132,7 +132,7 @@ class MergePreviewRequestSerializer(serializers.Serializer):
         allow_empty=False,
         required=True
     )
-    title = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    title = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
 
 
 class ConflictResolutionItemSerializer(serializers.Serializer):
@@ -154,8 +154,8 @@ class MergeCommitRequestSerializer(serializers.Serializer):
         allow_empty=False,
         required=True
     )
-    title = serializers.CharField(max_length=255, required=False, allow_blank=True)
-    custom_content = serializers.CharField(required=False, allow_blank=True)
+    title = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    custom_content = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     resolutions = serializers.ListField(
         child=serializers.DictField(),
         required=False,

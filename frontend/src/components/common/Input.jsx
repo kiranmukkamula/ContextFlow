@@ -16,7 +16,7 @@ export const Input = React.forwardRef(({
   return (
     <div className="w-full">
       {label && (
-        <label className="block text-xs font-medium text-claude-subtext mb-1.5">
+        <label className="block text-xs font-semibold text-claude-subtext dark:text-[#A8A79E] mb-1.5 font-sans">
           {label}
         </label>
       )}
@@ -25,7 +25,7 @@ export const Input = React.forwardRef(({
           type={effectiveType}
           ref={ref}
           className={cn(
-            'w-full px-3 py-2 text-sm bg-white border border-claude-border rounded-lg text-claude-text placeholder-claude-muted/60 transition-colors focus:outline-none focus:ring-2 focus:ring-claude-accent/20 focus:border-claude-accent',
+            'w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#212120] border border-claude-border dark:border-[#383733] rounded-xl text-claude-text dark:text-[#F0EFEA] placeholder-claude-muted/60 dark:placeholder-[#787770] transition-colors focus:outline-none focus:ring-2 focus:ring-claude-accent/20 focus:border-claude-accent font-sans',
             isPassword && 'pr-10',
             error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
             className

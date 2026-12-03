@@ -29,18 +29,26 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop('password_confirm', None)
         email = validated_data['email'].strip().lower()
-        user = User.objects.filter(email=email).first()
-        if user:
-            user.set_password(validated_data['password'])
-            if validated_data.get('name'):
-                user.name = validated_data['name'].strip()
-            user.save()
-            return user
+        name = validated_data.get('name', '').strip()
+        existing_user = User.objects.filter(email=email).first()
+
+        if existing_user:
+            if existing_user.is_active:
+                raise serializers.ValidationError({
+                    "email": "An active account with this email already exists. Please sign in instead."
+                })
+            # Allow refreshing credentials for an unverified pending account
+            existing_user.set_password(validated_data['password'])
+            if name:
+                existing_user.name = name
+            existing_user.save()
+            return existing_user
 
         user = User.objects.create_user(
             email=email,
             password=validated_data['password'],
-            name=validated_data.get('name', '').strip()
+            name=name,
+            is_active=False,
         )
         return user
 
@@ -49,6 +57,16 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         for key in ('email', self.username_field):
             if key in attrs and isinstance(attrs[key], str):
                 attrs[key] = attrs[key].strip().lower()
+
+        email = attrs.get(self.username_field) or attrs.get('email')
+        password = attrs.get('password')
+        if email and password:
+            user_obj = User.objects.filter(email=email).first()
+            if user_obj and not user_obj.is_active and user_obj.check_password(password):
+                raise serializers.ValidationError({
+                    "detail": "Email not verified yet. Please click the one-time verification link sent to your inbox before signing in."
+                })
+
         data = super().validate(attrs)
         data['user'] = UserSerializer(self.user).data
         return data

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="cfLogoGrad" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E3815F" />
+      <stop offset="55%" stop-color="#D97757" />
+      <stop offset="100%" stop-color="#BA5536" />
+    </linearGradient>
+    <linearGradient id="cfLogoShine" x1="20" y1="2" x2="20" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#cfLogoGrad)" />
+  <rect x="2.5" y="2.5" width="35" height="35" rx="9.5" stroke="url(#cfLogoShine)" stroke-width="1" />
+  <!-- Outer Context Arc -->
+  <path
+    d="M 24.8 11.6 A 9.8 9.8 0 1 0 24.8 28.4"
+    stroke="#FFFFFF"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <!-- Branching Flow Streams -->
+  <path
+    d="M 16.8 20 C 21.2 20, 22.8 15.6, 29.0 15.6"
+    stroke="#FFFFFF"
+    stroke-width="2.3"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 16.8 20 C 21.2 20, 22.8 24.4, 29.0 24.4"
+    stroke="#FFFFFF"
+    stroke-opacity="0.88"
+    stroke-width="2.3"
+    stroke-linecap="round"
+  />
+  <!-- Nexus & Flow Nodes -->
+  <circle cx="16.8" cy="20" r="2.4" fill="#FFFFFF" />
+  <circle cx="29.0" cy="15.6" r="2.2" fill="#FFFFFF" />
+  <circle cx="29.0" cy="24.4" r="2.2" fill="#FFE6DC" />
+</svg>

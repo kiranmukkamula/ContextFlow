@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   GitFork,
@@ -15,6 +15,7 @@ import {
 import { Button } from '../common/Button';
 import { MessageBubble } from './MessageBubble';
 import { ChatComposer } from './ChatComposer';
+import { isValidUuid } from '../../utils/uuid';
 
 export const SideConversationPanel = ({
   branches = [],
@@ -30,13 +31,24 @@ export const SideConversationPanel = ({
   onOpenMergePreview,
   onOpenCapsule,
   isLoading = false,
+  isPreviewLoading = false,
 }) => {
   const [isSnapshotExpanded, setIsSnapshotExpanded] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState(new Set());
   const [isSelectionMode, setIsSelectionMode] = useState(false);
 
+  // Reset merge selection when switching branches
+  useEffect(() => {
+    setSelectedMessageIds(new Set());
+    setIsSelectionMode(false);
+    setIsBranchDropdownOpen(false);
+  }, [activeBranchId]);
+
+  const mergeableMessages = branchMessages.filter((m) => isValidUuid(m.id) && !m.isError);
+
   const toggleSelectMessage = (id) => {
+    if (!isValidUuid(id)) return;
     setSelectedMessageIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -49,65 +61,80 @@ export const SideConversationPanel = ({
   };
 
   const handleSelectAll = () => {
-    if (selectedMessageIds.size === branchMessages.length) {
+    if (selectedMessageIds.size === mergeableMessages.length && mergeableMessages.length > 0) {
       setSelectedMessageIds(new Set());
     } else {
-      setSelectedMessageIds(new Set(branchMessages.map((m) => m.id)));
+      setSelectedMessageIds(new Set(mergeableMessages.map((m) => m.id)));
+    }
+  };
+
+  const handleToggleMergeMode = () => {
+    const nextMode = !isSelectionMode;
+    setIsSelectionMode(nextMode);
+    if (!nextMode) {
+      setSelectedMessageIds(new Set());
+    } else {
+      // Sync DB UUIDs if any branch message still holds a temporary ID
+      const hasTempIds = branchMessages.some((m) => !isValidUuid(m.id) && !m.isError);
+      if (hasTempIds && activeBranchId && onSelectBranch && !isLoading) {
+        onSelectBranch(activeBranchId);
+      }
     }
   };
 
   const handleStartMerge = () => {
-    if (selectedMessageIds.size === 0) return;
+    const validIds = Array.from(selectedMessageIds).filter(isValidUuid);
+    if (validIds.length === 0) return;
     if (onOpenMergePreview) {
-      onOpenMergePreview(Array.from(selectedMessageIds));
+      onOpenMergePreview(validIds);
     }
   };
 
   return (
-    <aside className="w-full md:w-[480px] lg:w-[540px] h-full flex flex-col bg-stone-50 dark:bg-[#151518] border-l border-claude-border dark:border-[#2C2C34] shadow-xl z-20 select-none">
+    <aside className="w-full md:w-[480px] lg:w-[540px] h-full flex flex-col bg-stone-50 dark:bg-[#1A1918] border-l border-claude-border dark:border-[#33322E] shadow-xl z-20 select-none transition-colors">
       {/* Side Panel Header */}
-      <div className="h-14 border-b border-claude-border dark:border-[#2C2C34] bg-white dark:bg-[#1C1C22] px-4 flex items-center justify-between">
+      <div className="h-15 border-b border-claude-border dark:border-[#33322E] bg-white dark:bg-[#212120] px-4 flex items-center justify-between">
         {/* Branch Selector Dropdown */}
         <div className="relative flex-1 min-w-0 mr-2">
           <button
             onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-            className="w-full flex items-center justify-between gap-1.5 p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-[#25252C] transition-colors text-left cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-[#2B2A27] transition-colors text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 truncate">
-              <div className="p-1 rounded bg-amber-50 border border-amber-200 text-claude-accent shrink-0">
-                <GitFork className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-2.5 truncate">
+              <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-[#2E2820] border border-amber-200 dark:border-[#524128] text-claude-accent shrink-0">
+                <GitFork className="w-4 h-4" />
               </div>
               <div className="truncate">
-                <h3 className="text-xs font-heading font-semibold text-claude-text truncate">
+                <h3 className="text-sm font-sans font-bold text-claude-text dark:text-[#F0EFEA] truncate">
                   {activeBranch?.title || 'Side Branch'}
                 </h3>
-                <p className="text-[10px] text-claude-muted truncate">
+                <p className="text-xs text-claude-muted dark:text-[#A8A79E] truncate">
                   {branches.length} {branches.length === 1 ? 'branch' : 'branches'} available
                 </p>
               </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-claude-muted shrink-0" />
+            <ChevronDown className="w-4 h-4 text-claude-muted dark:text-[#A8A79E] shrink-0" />
           </button>
 
           {/* Dropdown Menu */}
           {isBranchDropdownOpen && (
-            <div className="absolute top-12 left-0 right-0 max-h-60 overflow-y-auto bg-white rounded-xl border border-claude-border shadow-lg py-1.5 z-30 animate-in fade-in">
-              <div className="px-3 py-1 flex items-center justify-between border-b border-claude-border/50 text-[10px] uppercase font-heading font-bold tracking-wider text-claude-muted">
+            <div className="absolute top-13 left-0 right-0 max-h-60 overflow-y-auto bg-white dark:bg-[#262522] rounded-2xl border border-claude-border dark:border-[#383733] shadow-2xl py-2 z-30 animate-in fade-in">
+              <div className="px-3.5 py-1.5 flex items-center justify-between border-b border-claude-border/50 dark:border-[#33322E] text-xs uppercase font-sans font-bold tracking-wider text-claude-muted dark:text-[#A8A79E]">
                 <span>Side Branches</span>
                 <button
                   onClick={() => {
                     setIsBranchDropdownOpen(false);
                     onCreateNewBranch && onCreateNewBranch();
                   }}
-                  className="inline-flex items-center gap-1 text-claude-accent hover:underline font-medium normal-case"
+                  className="inline-flex items-center gap-1 text-claude-accent hover:underline font-bold normal-case text-xs"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-3.5 h-3.5" />
                   <span>New Branch</span>
                 </button>
               </div>
 
               {branches.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-claude-subtext">
+                <div className="px-4 py-5 text-center text-xs text-claude-subtext dark:text-[#A8A79E]">
                   No side branches yet.
                 </div>
               ) : (
@@ -118,12 +145,12 @@ export const SideConversationPanel = ({
                       onSelectBranch(b.id);
                       setIsBranchDropdownOpen(false);
                     }}
-                    className={`flex items-center justify-between px-3 py-2 text-xs cursor-pointer hover:bg-stone-50 ${
-                      b.id === activeBranchId ? 'bg-amber-50/60 font-medium text-claude-text' : 'text-claude-subtext'
+                    className={`flex items-center justify-between px-3.5 py-2.5 text-xs cursor-pointer hover:bg-stone-50 dark:hover:bg-[#2B2A27] transition-colors ${
+                      b.id === activeBranchId ? 'bg-amber-50/70 dark:bg-[#342D22] font-bold text-claude-text dark:text-[#F0EFEA]' : 'text-claude-subtext dark:text-[#A8A79E]'
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
-                      <GitFork className="w-3 h-3 text-claude-accent shrink-0" />
+                      <GitFork className="w-3.5 h-3.5 text-claude-accent shrink-0" />
                       <span className="truncate">{b.title}</span>
                     </div>
                     {onDeleteBranch && (
@@ -134,10 +161,10 @@ export const SideConversationPanel = ({
                             onDeleteBranch(b.id);
                           }
                         }}
-                        className="p-1 rounded text-claude-muted hover:text-red-500 hover:bg-red-50"
+                        className="p-1 rounded text-claude-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
                         title="Delete branch"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
@@ -148,20 +175,15 @@ export const SideConversationPanel = ({
         </div>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant={isSelectionMode ? 'primary' : 'secondary'}
             size="sm"
-            onClick={() => {
-              setIsSelectionMode(!isSelectionMode);
-              if (isSelectionMode) {
-                setSelectedMessageIds(new Set());
-              }
-            }}
+            onClick={handleToggleMergeMode}
             title="Toggle Selective Context Merge mode"
-            className="text-xs h-7 px-2 gap-1"
+            className="text-xs h-8 px-2.5 gap-1.5"
           >
-            <GitMerge className="w-3 h-3" />
+            <GitMerge className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{isSelectionMode ? 'Done' : 'Merge'}</span>
           </Button>
 
@@ -170,15 +192,15 @@ export const SideConversationPanel = ({
             size="sm"
             onClick={onCreateNewBranch}
             title="Create new branch from current conversation"
-            className="text-xs h-7 px-2 gap-1 text-claude-accent hover:bg-orange-50"
+            className="text-xs h-8 px-2.5 gap-1.5 text-claude-accent hover:bg-orange-50 dark:hover:bg-[#2E2820]"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Branch</span>
           </Button>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-claude-muted hover:text-claude-text hover:bg-stone-100 transition-colors"
+            className="p-2 rounded-lg text-claude-muted hover:text-claude-text dark:hover:text-[#F0EFEA] hover:bg-stone-100 dark:hover:bg-[#2B2A27] transition-colors"
             title="Close side workspace"
           >
             <X className="w-4 h-4" />
@@ -188,32 +210,33 @@ export const SideConversationPanel = ({
 
       {/* Selective Merge Control Bar (When selection mode is active) */}
       {isSelectionMode && (
-        <div className="bg-amber-50/80 border-b border-amber-200/80 px-4 py-2 flex items-center justify-between text-xs animate-in fade-in">
+        <div className="bg-amber-50/80 dark:bg-[#2E2820] border-b border-amber-200/80 dark:border-[#524128] px-4 py-2.5 flex items-center justify-between text-xs animate-in fade-in">
           <button
             onClick={handleSelectAll}
-            className="flex items-center gap-1.5 text-claude-text font-medium hover:text-claude-accent transition-colors"
+            className="flex items-center gap-2 text-claude-text dark:text-[#F0EFEA] font-bold hover:text-claude-accent transition-colors"
           >
-            {selectedMessageIds.size === branchMessages.length && branchMessages.length > 0 ? (
-              <CheckSquare className="w-3.5 h-3.5 text-claude-accent" />
+            {selectedMessageIds.size === mergeableMessages.length && mergeableMessages.length > 0 ? (
+              <CheckSquare className="w-4 h-4 text-claude-accent" />
             ) : (
-              <Square className="w-3.5 h-3.5 text-claude-muted" />
+              <Square className="w-4 h-4 text-claude-muted dark:text-[#A8A79E]" />
             )}
-            <span>{selectedMessageIds.size === branchMessages.length && branchMessages.length > 0 ? 'Deselect all' : 'Select all'}</span>
+            <span>{selectedMessageIds.size === mergeableMessages.length && mergeableMessages.length > 0 ? 'Deselect all' : 'Select all'}</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-claude-subtext">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs text-claude-subtext dark:text-[#A8A79E] font-medium">
               {selectedMessageIds.size} selected
             </span>
             <Button
               size="sm"
               variant="primary"
-              disabled={selectedMessageIds.size === 0}
+              isLoading={isPreviewLoading}
+              disabled={selectedMessageIds.size === 0 || isPreviewLoading}
               onClick={handleStartMerge}
-              className="text-xs h-7 px-2.5 gap-1.5 shadow-xs"
+              className="text-xs h-8 px-3 gap-1.5 shadow-xs font-bold"
             >
-              <GitMerge className="w-3 h-3" />
-              <span>Preview Merge</span>
+              <GitMerge className="w-3.5 h-3.5" />
+              <span>{isPreviewLoading ? 'Analyzing...' : 'Preview Merge'}</span>
             </Button>
           </div>
         </div>
@@ -221,41 +244,41 @@ export const SideConversationPanel = ({
 
       {/* Inherited Context Snapshot Collapsible Section */}
       {snapshotMessages.length > 0 && (
-        <div className="border-b border-claude-border bg-stone-100/70">
+        <div className="border-b border-claude-border dark:border-[#33322E] bg-stone-100/70 dark:bg-[#212120]">
           <button
             onClick={() => setIsSnapshotExpanded(!isSnapshotExpanded)}
-            className="w-full px-4 py-2 flex items-center justify-between text-xs text-claude-subtext hover:text-claude-text transition-colors"
+            className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-claude-subtext dark:text-[#A8A79E] hover:text-claude-text dark:hover:text-[#F0EFEA] transition-colors"
           >
-            <div className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-claude-accent" />
-              <span className="font-medium text-claude-text">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-claude-accent" />
+              <span className="font-bold text-claude-text dark:text-[#F0EFEA]">
                 Inherited Snapshot Context
               </span>
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-[#2E2820] text-amber-800 dark:text-[#E8BD8C] text-xs font-bold border border-transparent dark:border-[#524128]">
                 {snapshotMessages.length} msgs
               </span>
             </div>
-            <div className="flex items-center gap-1 text-[11px] text-claude-muted">
+            <div className="flex items-center gap-1.5 text-xs text-claude-muted dark:text-[#A8A79E]">
               <span>{isSnapshotExpanded ? 'Collapse' : 'Inspect'}</span>
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isSnapshotExpanded ? 'rotate-90' : ''}`} />
+              <ChevronRight className={`w-4 h-4 transition-transform ${isSnapshotExpanded ? 'rotate-90' : ''}`} />
             </div>
           </button>
 
           {isSnapshotExpanded && (
-            <div className="px-4 pb-3 pt-1 max-h-48 overflow-y-auto space-y-2 border-t border-claude-border/40 text-xs">
-              <p className="text-[10px] text-claude-muted leading-tight">
+            <div className="px-4 pb-3.5 pt-1.5 max-h-48 overflow-y-auto space-y-2 border-t border-claude-border/40 dark:border-[#33322E] text-xs">
+              <p className="text-[11px] text-claude-muted dark:text-[#A8A79E] leading-tight">
                 Point-in-time immutable snapshot captured from main conversation. Used as foundational context for LLM reasoning in this side workspace.
               </p>
               {snapshotMessages.map((sm, idx) => (
                 <div
                   key={sm.id || idx}
-                  className="p-2 rounded-lg bg-white border border-claude-border/80 text-[11px] text-claude-text"
+                  className="p-2.5 rounded-xl bg-white dark:bg-[#2B2A27] border border-claude-border/80 dark:border-[#383733] text-xs text-claude-text dark:text-[#F0EFEA]"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-claude-muted mb-1 font-semibold uppercase">
+                  <div className="flex items-center justify-between text-[11px] text-claude-muted dark:text-[#A8A79E] mb-1 font-bold uppercase">
                     <span>{sm.role}</span>
                     <span>#{sm.sequence_number || idx + 1}</span>
                   </div>
-                  <p className="line-clamp-3 font-sans leading-relaxed text-claude-subtext">
+                  <p className="line-clamp-3 font-sans leading-relaxed text-claude-subtext dark:text-[#A8A79E]">
                     {sm.content}
                   </p>
                 </div>
@@ -266,14 +289,14 @@ export const SideConversationPanel = ({
       )}
 
       {/* Side Chat Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-stone-50/50 dark:bg-[#1A1918]">
         {branchMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-claude-subtext">
-            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 text-claude-accent flex items-center justify-center mb-3">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-[#2E2820] border border-orange-100 dark:border-[#524128] text-claude-accent flex items-center justify-center mb-3.5 shadow-sm">
+              <Sparkles className="w-6 h-6" />
             </div>
-            <p className="text-xs font-semibold text-claude-text">Independent Side Workspace</p>
-            <p className="text-[11px] text-claude-subtext mt-1 max-w-xs leading-relaxed">
+            <p className="text-sm font-serif font-bold text-claude-text dark:text-[#F0EFEA]">Independent Side Workspace</p>
+            <p className="text-xs text-claude-subtext dark:text-[#A8A79E] mt-1 max-w-xs leading-relaxed">
               Explore alternative hypotheses or decisions. You can selectively merge any useful conclusions back into the main conversation.
             </p>
           </div>
@@ -284,7 +307,7 @@ export const SideConversationPanel = ({
               message={msg}
               contextState={msg.contextState || 'green'}
               contextReason={msg.contextReason || 'Branch exploration message'}
-              isSelectable={isSelectionMode}
+              isSelectable={isSelectionMode && isValidUuid(msg.id) && !msg.isError}
               isSelected={selectedMessageIds.has(msg.id)}
               onToggleSelect={toggleSelectMessage}
             />
@@ -292,15 +315,15 @@ export const SideConversationPanel = ({
         )}
 
         {isLoading && (
-          <div className="flex items-center gap-2.5 py-2 px-3 rounded-lg bg-white/60 border border-claude-border/60">
-            <Sparkles className="w-3.5 h-3.5 text-claude-accent animate-spin" />
-            <span className="text-xs text-claude-muted">Side workspace is reasoning...</span>
+          <div className="flex items-center gap-2.5 py-2.5 px-3.5 rounded-xl bg-white/70 dark:bg-[#262522] border border-claude-border/60 dark:border-[#383733]">
+            <Sparkles className="w-4 h-4 text-claude-accent animate-spin" />
+            <span className="text-xs text-claude-muted dark:text-[#A8A79E]">Side workspace is reasoning...</span>
           </div>
         )}
       </div>
 
       {/* Side Composer */}
-      <div className="border-t border-claude-border dark:border-[#2C2C34] bg-white dark:bg-[#18181D] pt-3 pb-2 px-3">
+      <div className="border-t border-claude-border dark:border-[#33322E] bg-white dark:bg-[#1A1918] pt-3.5 pb-2.5 px-3.5">
         <ChatComposer
           placeholder="Explore idea in side branch..."
           onSendMessage={onSendMessage}

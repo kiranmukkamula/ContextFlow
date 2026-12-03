@@ -22,14 +22,46 @@ class GeminiProvider(BaseAIProvider):
             raise AIAuthenticationError("GEMINI_API_KEY is not configured on the backend.")
         if self._client is None:
             try:
-                from google import genai
-                self._client = genai.Client(api_key=self.api_key)
+                try:
+                    from google import genai
+                    from google.genai import types
+                except (ImportError, AttributeError):
+                    import importlib
+                    genai = importlib.import_module("google.genai")
+                    types = importlib.import_module("google.genai.types")
+                # Enforce safe request timeout (>= 15s as required by Google GenAI API deadlines)
+                timeout_ms = int(max(self.timeout, 15.0) * 1000)
+                self._client = genai.Client(
+                    api_key=self.api_key,
+                    http_options=types.HttpOptions(timeout=timeout_ms),
+                )
             except Exception as e:
                 raise AIProviderError(f"Failed to initialize Gemini client: {e}") from e
         return self._client
 
+    def _classify_gemini_error(self, exc: Exception, operation: str) -> AIProviderError:
+        raw = str(exc)
+        lower = raw.lower()
+        if '401' in lower or '403' in lower or 'api_key' in lower or 'permission_denied' in lower or 'unauthenticated' in lower:
+            if 'not allowed by policy' not in lower:
+                return AIAuthenticationError(f"Gemini authentication error for {self.model}: {raw}")
+        if '503' in lower or 'high demand' in lower or 'unavailable' in lower or 'overloaded' in lower or '504' in lower or 'deadline' in lower:
+            return AIRateLimitError(
+                f"{self.model} is currently experiencing high demand or slow response ({raw.split('.')[0]}). "
+                f"Try switching to another Gemini model or Groq in the model selector."
+            )
+        if '429' in lower or 'resource_exhausted' in lower or 'quota' in lower or 'rate limit' in lower or 'rate_limit' in lower:
+            return AIRateLimitError(
+                f"{self.model} hit a free-tier rate/quota limit. Try switching to another Gemini model (e.g. Gemini 3.5 Flash Lite or Gemma 4) or Groq."
+            )
+        return AIProviderError(f"Gemini {operation} failed ({self.model}): {raw}")
+
     def _prepare_contents_and_config(self, messages: List[Dict[str, str]], **kwargs):
-        from google.genai import types
+        try:
+            from google.genai import types
+        except (ImportError, AttributeError):
+            import importlib
+            types = importlib.import_module("google.genai.types")
 
         system_parts = []
         contents = []
@@ -76,8 +108,8 @@ class GeminiProvider(BaseAIProvider):
                     yield chunk.text
 
         except Exception as e:
-            logger.error(f"Gemini streaming error: {e}", exc_info=True)
-            raise AIProviderError(f"Gemini streaming failed: {str(e)}") from e
+            logger.error(f"Gemini streaming error ({self.model}): {e}", exc_info=True)
+            raise self._classify_gemini_error(e, "streaming") from e
 
     @retry(
         stop=stop_after_attempt(3),
@@ -99,14 +131,18 @@ class GeminiProvider(BaseAIProvider):
                 config=config
             )
             text = response.text or ""
+            usage = getattr(response, 'usage_metadata', None)
+            prompt_tokens = getattr(usage, 'prompt_token_count', 0) or 0 if usage else 0
+            completion_tokens = getattr(usage, 'candidates_token_count', 0) or 0 if usage else 0
+            total_tokens = getattr(usage, 'total_token_count', 0) or (prompt_tokens + completion_tokens) if usage else 0
             return {
                 'content': text,
                 'model': self.model,
                 'token_usage': {
-                    'prompt_tokens': 0,
-                    'completion_tokens': 0,
-                    'total_tokens': 0
+                    'prompt_tokens': prompt_tokens,
+                    'completion_tokens': completion_tokens,
+                    'total_tokens': total_tokens
                 }
             }
         except Exception as e:
-            raise AIProviderError(f"Gemini completion failed: {str(e)}") from e
+            raise self._classify_gemini_error(e, "completion") from e
